@@ -117,6 +117,12 @@ void kernel_entry(void){
   );
 }
 
+//TODO
+__attribute__((naked))
+void switch_context(uint32_t* prev_sp, uint32_t* next_sp){
+
+}
+
 paddr_t alloc_pages(uint32_t n){
   static paddr_t next_paddr = (paddr_t) __free_ram;
   paddr_t paddr = next_paddr;
