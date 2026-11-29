@@ -237,28 +237,44 @@ void proc_b_entry(void){
   }
 }
 
+struct process* current_proc;
+struct process* idle_proc;
+
+void yield(void){
+  struct process* next = idle_proc;
+  for(int i = 0; i < PROCS_MAX; ++i){
+    struct process* proc = &procs[(current_proc->pid + i) % PROCS_MAX];
+    if(proc->state == PROC_RUNNABLE && proc->pid > 0){
+      next = proc;
+      break;
+    }
+  }
+
+  if(next == current_proc){
+    return;
+  }
+
+  struct process* prev = current_proc;
+  current_proc = next;
+  switch_context(&prev->sp, &next->sp);
+}
+
 void kernel_main(void){
   memset(__bss, 0, (size_t)__bss_end - (size_t)__bss);
 
-  printf("\n\nhello %s\n", "world");
-  printf("1 + 2 = %d, %x\n", 1 + 2, 0x1234abcd);
-
-  paddr_t paddr0 = alloc_pages(2);
-  paddr_t paddr1 = alloc_pages(1);
-  printf("alloc_pages test: paddr0=%x\n", paddr0);
-  printf("alloc_pages test: paddr1=%x\n", paddr1);
+  printf("\n\n");
 
   WRITE_CSR(stvec, (uint32_t)kernel_entry);
 
+  idle_proc = create_process((uint32_t)NULL);
+  idle_proc->pid = 0;
+  current_proc = idle_proc;
+
   proc_a = create_process((uint32_t)proc_a_entry);
   proc_b = create_process((uint32_t)proc_b_entry);
-  proc_a_entry();
 
-  PANIC("booted!");
-
-  for(;;){
-    __asm__ __volatile__("wfi");
-  }
+  yield();
+  PANIC("idle");
 }
 
 __attribute__((section(".text.boot")))
