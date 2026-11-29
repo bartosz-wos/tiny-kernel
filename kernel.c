@@ -216,33 +216,12 @@ void delay(void){
   }
 }
 
-struct process* proc_a;
-struct process* proc_b;
-
-void proc_a_entry(void){
-  printf("starting A\n");
-  while(1){
-    putchar('A');
-    switch_context(&proc_a->sp, &proc_b->sp);
-    delay();
-  }
-}
-
-void proc_b_entry(void){
-  printf("starting B\n");
-  while(1){
-    putchar('B');
-    switch_context(&proc_b->sp, &proc_a->sp);
-    delay();
-  }
-}
-
 struct process* current_proc;
 struct process* idle_proc;
 
 void yield(void){
   struct process* next = idle_proc;
-  for(int i = 0; i < PROCS_MAX; ++i){
+  for(int i = 0; i < PROCS_MAX; i++){
     struct process* proc = &procs[(current_proc->pid + i) % PROCS_MAX];
     if(proc->state == PROC_RUNNABLE && proc->pid > 0){
       next = proc;
@@ -257,6 +236,25 @@ void yield(void){
   struct process* prev = current_proc;
   current_proc = next;
   switch_context(&prev->sp, &next->sp);
+}
+
+struct process* proc_a;
+struct process* proc_b;
+
+void proc_a_entry(void){
+  printf("starting A\n");
+  while(1){
+    putchar('A');
+    yield();
+  }
+}
+
+void proc_b_entry(void){
+  printf("starting B\n");
+  while(1){
+    putchar('B');
+    yield();
+  }
 }
 
 void kernel_main(void){
