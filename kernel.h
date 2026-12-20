@@ -70,3 +70,11 @@ struct trap_frame{
   uint32_t s11;
   uint32_t sp;
 } __attribute__((packed));
+
+
+#define SATP_SV32 (1u << 31)
+#define PAGE_V    (1 << 0)
+#define PAGE_R    (1 << 1)
+#define PAGE_W    (1 << 2)
+#define PAGE_X    (1 << 3)
+#define PAGE_U    (1 << 4)
