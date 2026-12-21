@@ -252,6 +252,7 @@ void proc_a_entry(void){
   printf("starting A\n");
   while(1){
     putchar('A');
+    delay();
     yield();
   }
 }
@@ -260,6 +261,7 @@ void proc_b_entry(void){
   printf("starting B\n");
   while(1){
     putchar('B');
+    delay();
     yield();
   }
 }
