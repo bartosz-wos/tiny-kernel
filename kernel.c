@@ -5,7 +5,7 @@ typedef uint32_t      size_t;
 #include "kernel.h"
 #include "common.h"
 
-extern char __bss[], __bss_end[], __stack_top[], __free_ram[], __free_ram_end[];
+extern char __bss[], __bss_end[], __stack_top[], __free_ram[], __free_ram_end[], __kernel_base[];
 
 void map_page(uint32_t* table1, uint32_t vaddr, paddr_t paddr, uint32_t flags){
   if(!is_aligned(vaddr, PAGE_SIZE)){
@@ -142,9 +142,15 @@ struct process* create_process(uint32_t pc){
   *--sp = 0;
   *--sp = (uint32_t)pc; // ra
 
+  uint32_t* page_table = (uint32_t*) alloc_pages(1);
+  for(paddr_t paddr = (paddr_t)__kernel_base; paddr < (paddr_t)__free_ram_end; paddr += PAGE_SIZE){
+    map_page(page_table, paddr, paddr, PAGE_R | PAGE_W | PAGE_X);
+  }
+
   proc->pid = i + 1;
   proc->state = PROC_RUNNABLE;
   proc->sp = (uint32_t)sp;
+  proc->page_table = page_table;
   return proc;
 }
 
