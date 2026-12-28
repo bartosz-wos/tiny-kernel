@@ -8,6 +8,16 @@ typedef uint32_t      size_t;
 extern char __bss[], __bss_end[], __stack_top[], __free_ram[], __free_ram_end[], __kernel_base[];
 extern char _binary_shell_bin_start[], _binary_shell_bin_size[];
 
+void handle_syscall(struct trap_frame* f){
+  switch(f->a3){
+    case SYS_PUTCHAR:
+      putchar(f->a0);
+      break;
+    default:
+      PANIC("unexpected syscall a3=%x\n", f->a3);
+  }
+}
+
 paddr_t alloc_pages(uint32_t n){
   static paddr_t next_paddr = (paddr_t) __free_ram;
   paddr_t paddr = next_paddr;
