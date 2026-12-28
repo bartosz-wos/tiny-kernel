@@ -81,3 +81,5 @@ struct trap_frame{
 #define PAGE_W    (1 << 2)
 #define PAGE_X    (1 << 3)
 #define PAGE_U    (1 << 4)
+
+#define SSTATUS_SPIE (1 << 5)

@@ -125,8 +125,16 @@ void kernel_entry(void){
 
 struct process procs[PROCS_MAX];
 
+__attribute__((naked))
 void user_entry(void){
-  PANIC("TODO");
+  __asm__ __volatile__(
+    "csrw sepc, %[sepc]\n"
+    "csrw sstatus, %[sstatus]\n"
+    "sret\n"
+    :
+    : [sepc] "r" (USER_BASE),
+      [sstatus] "r" (SSTATUS_SPIE)
+  );
 }
 
 struct process* create_process(const void* image, size_t image_size){
