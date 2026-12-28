@@ -23,7 +23,9 @@ void exit(void){
   for(;;);
 }
 
-void putchar(char ch){}
+void putchar(char ch){
+  syscall(SYS_PUTCHAR, ch, 0, 0);
+}
 
 __attribute__((section(".text.start")))
 __attribute__((naked))
