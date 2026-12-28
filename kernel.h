@@ -84,3 +84,4 @@ struct trap_frame{
 
 #define SSTATUS_SPIE (1 << 5)
 #define SCAUSE_ECALL (1 << 3)
+#define PROC_EXITED  (1 << 1)
