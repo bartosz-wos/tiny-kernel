@@ -28,6 +28,11 @@ struct sbiret sbi_call(long arg0, long arg1, long arg2, long arg3, long arg4, lo
   return (struct sbiret){ .error = a0, .value = a1 };
 }
 
+long getchar(void){
+  struct sbiret ret = sbi_call(0, 0, 0, 0, 0, 0, 0, 2);
+  return ret.error;
+}
+
 void putchar(char c){
   sbi_call(c, 0, 0, 0, 0, 0, 0, 1);
 }
