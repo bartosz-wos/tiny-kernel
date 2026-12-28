@@ -83,3 +83,4 @@ struct trap_frame{
 #define PAGE_U    (1 << 4)
 
 #define SSTATUS_SPIE (1 << 5)
+#define SCAUSE_ECALL (1 << 3)
