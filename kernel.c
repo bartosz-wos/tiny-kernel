@@ -37,6 +37,83 @@ void putchar(char c){
   sbi_call(c, 0, 0, 0, 0, 0, 0, 1);
 }
 
+__attribute__((naked))
+void switch_context(uint32_t* prev_sp, uint32_t* next_sp){
+  __asm__ __volatile__(
+    "addi sp, sp, -13 * 4\n"
+    "sw ra,   0 * 4(sp)\n"
+    "sw s0,   1 * 4(sp)\n"
+    "sw s1,   2 * 4(sp)\n"
+    "sw s2,   3 * 4(sp)\n"
+    "sw s3,   4 * 4(sp)\n"
+    "sw s4,   5 * 4(sp)\n"
+    "sw s5,   6 * 4(sp)\n"
+    "sw s6,   7 * 4(sp)\n"
+    "sw s7,   8 * 4(sp)\n"
+    "sw s8,   9 * 4(sp)\n"
+    "sw s9,   10 * 4(sp)\n"
+    "sw s10,  11 * 4(sp)\n"
+    "sw s11,  12 * 4(sp)\n"
+
+    "sw sp, (a0)\n"
+    "lw sp, (a1)\n"
+
+    "lw ra,   0 * 4(sp)\n"
+    "lw s0,   1 * 4(sp)\n"
+    "lw s1,   2 * 4(sp)\n"
+    "lw s2,   3 * 4(sp)\n"
+    "lw s3,   4 * 4(sp)\n"
+    "lw s4,   5 * 4(sp)\n"
+    "lw s5,   6 * 4(sp)\n"
+    "lw s6,   7 * 4(sp)\n"
+    "lw s7,   8 * 4(sp)\n"
+    "lw s8,   9 * 4(sp)\n"
+    "lw s9,   10 * 4(sp)\n"
+    "lw s10,  11 * 4(sp)\n"
+    "lw s11,  12 * 4(sp)\n"
+
+    "addi sp, sp, 13 * 4\n"
+    "ret\n"
+  );
+}
+
+struct process procs[PROCS_MAX];
+
+struct process* current_proc;
+struct process* idle_proc;
+
+struct process* proc_a;
+struct process* proc_b;
+
+void yield(void){
+  struct process* next = idle_proc;
+  for(int i = 0; i < PROCS_MAX; i++){
+    struct process* proc = &procs[(current_proc->pid + i) % PROCS_MAX];
+    if(proc->state == PROC_RUNNABLE && proc->pid > 0){
+      next = proc;
+      break;
+    }
+  }
+
+  if(next == current_proc){
+    return;
+  }
+
+  __asm__ __volatile__(
+    "sfence.vma\n"
+    "csrw satp, %[satp]\n"
+    "sfence.vma\n"
+    "csrw sscratch, %[sscratch]\n"
+    :
+    : [satp] "r" (SATP_SV32 | ((uint32_t)next->page_table / PAGE_SIZE)),
+      [sscratch] "r" ((uint32_t)&next->stack[sizeof(next->stack)])
+  );
+
+  struct process* prev = current_proc;
+  current_proc = next;
+  switch_context(&prev->sp, &next->sp);
+}
+
 void handle_syscall(struct trap_frame* f){
   switch(f->a3){
     case SYS_GETCHAR:
@@ -187,9 +264,6 @@ void kernel_entry(void){
   );
 }
 
-
-struct process procs[PROCS_MAX];
-
 __attribute__((naked))
 void user_entry(void){
   __asm__ __volatile__(
@@ -255,86 +329,11 @@ struct process* create_process(const void* image, size_t image_size){
   return proc;
 }
 
-__attribute__((naked))
-void switch_context(uint32_t* prev_sp, uint32_t* next_sp){
-  __asm__ __volatile__(
-    "addi sp, sp, -13 * 4\n"
-    "sw ra,   0 * 4(sp)\n"
-    "sw s0,   1 * 4(sp)\n"
-    "sw s1,   2 * 4(sp)\n"
-    "sw s2,   3 * 4(sp)\n"
-    "sw s3,   4 * 4(sp)\n"
-    "sw s4,   5 * 4(sp)\n"
-    "sw s5,   6 * 4(sp)\n"
-    "sw s6,   7 * 4(sp)\n"
-    "sw s7,   8 * 4(sp)\n"
-    "sw s8,   9 * 4(sp)\n"
-    "sw s9,   10 * 4(sp)\n"
-    "sw s10,  11 * 4(sp)\n"
-    "sw s11,  12 * 4(sp)\n"
-
-    "sw sp, (a0)\n"
-    "lw sp, (a1)\n"
-
-    "lw ra,   0 * 4(sp)\n"
-    "lw s0,   1 * 4(sp)\n"
-    "lw s1,   2 * 4(sp)\n"
-    "lw s2,   3 * 4(sp)\n"
-    "lw s3,   4 * 4(sp)\n"
-    "lw s4,   5 * 4(sp)\n"
-    "lw s5,   6 * 4(sp)\n"
-    "lw s6,   7 * 4(sp)\n"
-    "lw s7,   8 * 4(sp)\n"
-    "lw s8,   9 * 4(sp)\n"
-    "lw s9,   10 * 4(sp)\n"
-    "lw s10,  11 * 4(sp)\n"
-    "lw s11,  12 * 4(sp)\n"
-
-    "addi sp, sp, 13 * 4\n"
-    "ret\n"
-  );
-}
-
 void delay(void){
   for(int i = 0; i < 30000000; ++i){
     __asm__ __volatile__("nop");
   }
 }
-
-struct process* current_proc;
-struct process* idle_proc;
-
-void yield(void){
-  struct process* next = idle_proc;
-  for(int i = 0; i < PROCS_MAX; i++){
-    struct process* proc = &procs[(current_proc->pid + i) % PROCS_MAX];
-    if(proc->state == PROC_RUNNABLE && proc->pid > 0){
-      next = proc;
-      break;
-    }
-  }
-
-  if(next == current_proc){
-    return;
-  }
-
-  __asm__ __volatile__(
-    "sfence.vma\n"
-    "csrw satp, %[satp]\n"
-    "sfence.vma\n"
-    "csrw sscratch, %[sscratch]\n"
-    :
-    : [satp] "r" (SATP_SV32 | ((uint32_t)next->page_table / PAGE_SIZE)),
-      [sscratch] "r" ((uint32_t)&next->stack[sizeof(next->stack)])
-  );
-
-  struct process* prev = current_proc;
-  current_proc = next;
-  switch_context(&prev->sp, &next->sp);
-}
-
-struct process* proc_a;
-struct process* proc_b;
 
 void proc_a_entry(void){
   printf("starting A\n");
