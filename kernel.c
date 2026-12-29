@@ -248,6 +248,17 @@ void fs_flush(void){
   printf("wrote %d bytes to disk\n", sizeof(disk));
 }
 
+struct file* fs_lookup(const char* filename){
+  for(int i = 0; i < FILES_MAX; ++i){
+    struct file* file = &files[i];
+    if(!strcmp(file->name, filename)){
+      return file;
+    }
+  }
+
+  return NULL;
+}
+
 __attribute__((naked))
 void switch_context(uint32_t* prev_sp, uint32_t* next_sp){
   __asm__ __volatile__(
