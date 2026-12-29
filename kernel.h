@@ -86,6 +86,8 @@ struct trap_frame{
 #define SCAUSE_ECALL (1 << 3)
 #define PROC_EXITED  (1 << 1)
 
+#define SSTATUS_SUM  (1 << 18)
+
 #define SECTOR_SIZE                 512
 #define VIRTQ_ENTRY_NUM             16
 #define VIRTIO_DEVICE_BLK           2
