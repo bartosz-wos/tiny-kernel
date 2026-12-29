@@ -19,9 +19,15 @@ prompt:
         cmdline[i] = ch;
       }
     }
-
     if(strcmp(cmdline, "hello") == 0){
-      printf("hello world from shell!\n");
+      printf("hello from shell\n");
+    }else if(strcmp(cmdline, "readfile") == 0){
+      char buf[128];
+      int len = readfile("hello.txt", buf, sizeof(buf));
+      buf[len] = '\0';
+      printf("%s\n", buf);
+    }else if(strcmp(cmdline, "writefile") == 0){
+      writefile("hello.txt", "hello from shell\n", 19);
     }else if(strcmp(cmdline, "exit") == 0){
       exit();
     }else{
