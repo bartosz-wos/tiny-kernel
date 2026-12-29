@@ -183,7 +183,7 @@ void fs_init(void){
   }
 
   unsigned off = 0;
-  for(int i = 0; i < FILES_MAX; ++i) {
+  for(int i = 0; i < FILES_MAX; ++i){
     struct tar_header* header = (struct tar_header*)&disk[off];
     if(header->name[0] == '\0'){
       break;
@@ -202,6 +202,50 @@ void fs_init(void){
 
     off += align_up(sizeof(struct tar_header) + filesz, SECTOR_SIZE);
   }
+}
+
+void fs_flush(void){
+  memset(disk, 0, sizeof(disk));
+  unsigned off = 0;
+  for(int file_i = 0; file_i < FILES_MAX; ++file_i){
+    struct file* file = &files[file_i];
+    if(!file->in_use){
+      continue;
+    }
+
+    struct tar_header* header = (struct tar_header*)&disk[off];
+    memset(header, 0, sizeof(*header));
+    strcpy(header->name, file->name);
+    strcpy(header->mode, "000644");
+    strcpy(header->magic, "ustar");
+    strcpy(header->version, "00");
+    header->type = '0';
+
+    int filesz = file->size;
+    for(int i = sizeof(header->size); i > 0; --i){
+      header->size[i - 1] = (filesz % 8) + '0';
+      filesz /= 8;
+    }
+
+    int checksum = ' ' * sizeof(header->checksum);
+    for(unsigned i = 0; i < sizeof(struct tar_header); ++i){
+      checksum += (unsigned char) disk[off + i];
+    }
+
+    for(int i = 5; i >= 0; --i){
+      header->checksum[i] = (checksum % 8) + '0';
+      checksum /= 8;
+    }
+
+    memcpy(header->data, file->data, file->size);
+    off += align_up(sizeof(struct tar_header) + file->size, SECTOR_SIZE);
+  }
+
+  for(unsigned sector = 0; sector < sizeof(disk) / SECTOR_SIZE; ++sector){
+    read_write_disk(&disk[sector * SECTOR_SIZE], sector, true);
+  }
+
+  printf("wrote %d bytes to disk\n", sizeof(disk));
 }
 
 __attribute__((naked))
