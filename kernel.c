@@ -37,6 +37,19 @@ void putchar(char c){
   sbi_call(c, 0, 0, 0, 0, 0, 0, 1);
 }
 
+paddr_t alloc_pages(uint32_t n){
+  static paddr_t next_paddr = (paddr_t) __free_ram;
+  paddr_t paddr = next_paddr;
+  next_paddr += n * PAGE_SIZE;
+
+  if(next_paddr > (paddr_t)__free_ram_end){
+    PANIC("out of memory");
+  }
+
+  memset((void*)paddr, 0, n * PAGE_SIZE);
+  return paddr;
+}
+
 uint32_t virtio_reg_read32(unsigned offset){
   return *((volatile uint32_t*)(VIRTIO_BLK_PADDR + offset));
 }
@@ -47,6 +60,10 @@ uint64_t virtio_reg_read64(unsigned offset){
 
 void virtio_reg_write32(unsigned offset, uint32_t value){
   *((volatile uint32_t*)(VIRTIO_BLK_PADDR + offset)) = value;
+}
+
+void virtio_reg_fetch_and_or32(unsigned offset, uint32_t value){
+  virtio_reg_write32(offset, virtio_reg_read32(offset) | value);
 }
 
 struct virtio_virtq *blk_request_vq;
@@ -191,19 +208,6 @@ void handle_syscall(struct trap_frame* f){
     default:
       PANIC("unexpected syscall a3=%x\n", f->a3);
   }
-}
-
-paddr_t alloc_pages(uint32_t n){
-  static paddr_t next_paddr = (paddr_t) __free_ram;
-  paddr_t paddr = next_paddr;
-  next_paddr += n * PAGE_SIZE;
-
-  if(next_paddr > (paddr_t)__free_ram_end){
-    PANIC("out of memory");
-  }
-
-  memset((void*)paddr, 0, n * PAGE_SIZE);
-  return paddr;
 }
 
 void map_page(uint32_t* table1, uint32_t vaddr, paddr_t paddr, uint32_t flags){
