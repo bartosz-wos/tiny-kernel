@@ -54,6 +54,17 @@ struct virtio_blk_req *blk_req;
 paddr_t blk_req_paddr;
 uint64_t blk_capacity;
 
+struct virtio_virtq* virtq_init(unsigned index){
+  paddr_t virtq_paddr = alloc_pages(align_up(sizeof(struct virtio_virtq), PAGE_SIZE) / PAGE_SIZE);
+  struct virtio_virtq* vq = (struct virtio_virtq*)virtq_paddr;
+  vq->queue_index = index;
+  vq->used_index = (volatile uint16_t*) &vq->used.index;
+  virtio_reg_write32(VIRTIO_REG_QUEUE_SEL, index);
+  virtio_reg_write32(VIRTIO_REG_QUEUE_NUM, VIRTQ_ENTRY_NUM);
+  virtio_reg_write32(VIRTIO_REG_QUEUE_PFN, virtq_paddr / PAGE_SIZE);
+  return vq;
+}
+
 void virtio_blk_init(void) {
   if(virtio_reg_read32(VIRTIO_REG_MAGIC) != 0x74726976){
     PANIC("virtio: invalid magic value");
