@@ -522,6 +522,7 @@ void kernel_main(void){
   WRITE_CSR(stvec, (uint32_t)kernel_entry);
 
   virtio_blk_init();
+  fs_init();
 
   char buf[SECTOR_SIZE];
   read_write_disk(buf, 0, false);
