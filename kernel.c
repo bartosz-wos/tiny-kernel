@@ -481,6 +481,13 @@ void kernel_main(void){
 
   virtio_blk_init();
 
+  char buf[SECTOR_SIZE];
+  read_write_disk(buf, 0, false);
+  printf("first sector: %s\n", buf);
+
+  strcpy(buf, "hello from kernel\n");
+  read_write_disk(buf, 0, true);
+
   idle_proc = create_process(NULL, 0);
   idle_proc->pid = 0;
   current_proc = idle_proc;
