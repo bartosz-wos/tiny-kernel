@@ -37,6 +37,18 @@ void putchar(char c){
   sbi_call(c, 0, 0, 0, 0, 0, 0, 1);
 }
 
+uint32_t virtio_reg_read32(unsigned offset){
+  return *((volatile uint32_t*)(VIRTIO_BLK_PADDR + offset));
+}
+
+uint64_t virtio_reg_read64(unsigned offset){
+  return *((volatile uint64_t*)(VIRTIO_BLK_PADDR + offset));
+}
+
+void virtio_reg_write32(unsigned offset, uint32_t value){
+  *((volatile uint32_t*)(VIRTIO_BLK_PADDR + offset)) = value;
+}
+
 __attribute__((naked))
 void switch_context(uint32_t* prev_sp, uint32_t* next_sp){
   __asm__ __volatile__(
@@ -385,3 +397,4 @@ void boot(void){
     : [stack_top] "r"(__stack_top)
   );
 }
+
